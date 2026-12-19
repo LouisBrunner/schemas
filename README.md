@@ -40,6 +40,7 @@ Point your file at it the usual way:
 - `ollama/`: Ollama's `config.json` and `server.json`
 - `restish/`: Restish's `restish.json` config
 - `rustup/`: rustup's `settings.toml`
+- `tangled/`: the Tangled knot server's `config.toml`
 - `textlint/`: textlint's `.textlintrc`
 - `typst/`: Typst's `typst.toml` package manifest, including the tytanic `[tool.tytanic]` section
 

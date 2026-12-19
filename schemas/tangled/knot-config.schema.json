@@ -1,0 +1,1164 @@
+{
+	"$id": "https://schemas.lbrunner.net/tangled/knot-config.schema.json",
+	"$schema": "http://json-schema.org/draft-07/schema#",
+	"additionalProperties": false,
+	"description": "The Tangled knot server's (`knot-server`) config.toml, read from --config / KNOT_CONFIG, then /etc/knot/config.toml. Based on the knot configuration reference at https://github.com/tangled-org/core (src/docs/src/content/docs/reference/knot-config.md); Tangled has no officially published JSON Schema. Every key also has a KNOT_* environment variable that takes precedence over the file. Sizes are in bytes.",
+	"properties": {
+		"acl": {
+			"additionalProperties": false,
+			"description": "Access control",
+			"properties": {
+				"admission": {
+					"default": "closed",
+					"description": "Repo creation policy: 'closed' allows only knot members, 'open' allows any account that isn't blocked.",
+					"enum": ["closed", "open"]
+				},
+				"legacy_admin_secret_env": {
+					"description": "Name of an env var holding a shared admin secret that enables Basic Auth as the first admin DID for member/block records and the invite code admin method (used by `knot-server admin`).",
+					"type": "string"
+				}
+			},
+			"type": "object"
+		},
+		"atproto": {
+			"additionalProperties": false,
+			"description": "AT Protocol identity lookup",
+			"properties": {
+				"plc_directory": {
+					"description": "PLC directory URL, must be https. Required unless set via KNOT_PLC_DIRECTORY.",
+					"pattern": "^https://",
+					"type": "string"
+				},
+				"plc_sweep_width": {
+					"default": 1,
+					"description": "Number of concurrent PLC reconciliations run by the directory sweep.",
+					"maximum": 64,
+					"minimum": 1,
+					"type": "integer"
+				},
+				"repo_signing_keys": {
+					"description": "Path to a per-repo signing key archive from `knot-migrate`, sealed into the key store on start.",
+					"type": "string"
+				}
+			},
+			"type": "object"
+		},
+		"contact": {
+			"additionalProperties": false,
+			"description": "Operator contact details",
+			"properties": {
+				"email": {
+					"description": "Operator contact email, served by org.tangled.knot.describeKnot. Required unless set via KNOT_CONTACT_EMAIL.",
+					"type": "string"
+				}
+			},
+			"type": "object"
+		},
+		"git": {
+			"additionalProperties": false,
+			"description": "Git settings",
+			"properties": {
+				"object_format": {
+					"default": "sha256",
+					"description": "Object format of new repositories.",
+					"enum": ["sha256", "sha1"]
+				}
+			},
+			"type": "object"
+		},
+		"homepage": {
+			"additionalProperties": false,
+			"description": "Homepage served at /",
+			"properties": {
+				"enabled": {
+					"default": true,
+					"description": "Serve an HTML homepage at /.",
+					"type": "boolean"
+				},
+				"path": {
+					"description": "Absolute path of the HTML file served as the homepage, the built-in page is served if unset.",
+					"type": "string"
+				}
+			},
+			"type": "object"
+		},
+		"http": {
+			"additionalProperties": false,
+			"description": "Outbound HTTP client",
+			"properties": {
+				"block_private_addresses": {
+					"default": true,
+					"description": "Use direct connections and refuse loopback, private and other non-public addresses for atproto, git, lfs and handover requests (ignores proxy settings).",
+					"type": "boolean"
+				},
+				"connect_timeout_ms": {
+					"default": 5000,
+					"description": "Connect timeout for outbound HTTP requests, in milliseconds.",
+					"type": "integer"
+				},
+				"max_response_bytes": {
+					"default": 16777216,
+					"description": "Largest outbound HTTP response body read.",
+					"type": "integer"
+				},
+				"read_timeout_ms": {
+					"default": 30000,
+					"description": "Read timeout for outbound HTTP requests, in milliseconds.",
+					"type": "integer"
+				},
+				"request_timeout_ms": {
+					"default": 60000,
+					"description": "Overall timeout for outbound HTTP requests, in milliseconds.",
+					"type": "integer"
+				}
+			},
+			"type": "object"
+		},
+		"keyfill": {
+			"additionalProperties": false,
+			"description": "SSH key cache",
+			"properties": {
+				"key_budget_mib": {
+					"default": 64,
+					"description": "Memory budget for cached SSH keys, in MiB.",
+					"maximum": 1048576,
+					"minimum": 1,
+					"type": "integer"
+				},
+				"reprieve_budget_secs": {
+					"default": 21600,
+					"description": "Time cached keys stay usable while refresh fails, in seconds. Must be at least reprieve_retry_secs.",
+					"type": "integer"
+				},
+				"reprieve_retry_secs": {
+					"default": 300,
+					"description": "Retry interval while a key refresh fails, in seconds.",
+					"type": "integer"
+				},
+				"ttl_secs": {
+					"default": 3600,
+					"description": "Time a fetched SSH key set stays valid, in seconds.",
+					"type": "integer"
+				}
+			},
+			"type": "object"
+		},
+		"leases": {
+			"additionalProperties": false,
+			"description": "Read leases for private-repository indexers",
+			"properties": {
+				"max_days": {
+					"default": 30,
+					"description": "Maximum read lease lifetime an indexer entry or ttl_days may set, in days.",
+					"maximum": 365,
+					"minimum": 1,
+					"type": "integer"
+				},
+				"min_days": {
+					"default": 1,
+					"description": "Minimum read lease lifetime an indexer entry or ttl_days may set, in days.",
+					"maximum": 365,
+					"minimum": 1,
+					"type": "integer"
+				},
+				"ttl_days": {
+					"default": 3,
+					"description": "Default read lease lifetime for indexers that omit ttl, in days. Must be between min_days and max_days.",
+					"maximum": 365,
+					"minimum": 1,
+					"type": "integer"
+				}
+			},
+			"type": "object"
+		},
+		"lfs": {
+			"additionalProperties": false,
+			"description": "Git LFS storage",
+			"properties": {
+				"free_space_floor_bytes": {
+					"default": 1073741824,
+					"description": "Uploads are refused when free disk space is below this.",
+					"type": "integer"
+				},
+				"gc_grace_secs": {
+					"default": 1209600,
+					"description": "Unreferenced LFS objects younger than this are kept, in seconds.",
+					"type": "integer"
+				},
+				"gc_interval_secs": {
+					"default": 21600,
+					"description": "Interval between LFS garbage collection passes, in seconds.",
+					"type": "integer"
+				},
+				"max_http_downloads": {
+					"default": 64,
+					"description": "Concurrent LFS downloads over HTTP.",
+					"type": "integer"
+				},
+				"max_object_bytes": {
+					"default": 5368709120,
+					"description": "Largest LFS object.",
+					"type": "integer"
+				},
+				"max_ssh_transfers": {
+					"default": 16,
+					"description": "Concurrent LFS transfers over SSH.",
+					"type": "integer"
+				},
+				"store_path": {
+					"description": "Absolute directory for LFS objects and atproto record attachments, must exist, be writable and sit outside repo.scan_path. Required unless set via KNOT_LFS_STORE_PATH.",
+					"type": "string"
+				}
+			},
+			"type": "object"
+		},
+		"links": {
+			"additionalProperties": false,
+			"description": "Policy links",
+			"properties": {
+				"privacy_policy": {
+					"description": "Privacy policy URL, served by org.tangled.knot.describeKnot.",
+					"type": "string"
+				},
+				"terms_of_service": {
+					"description": "Terms of service URL, served by org.tangled.knot.describeKnot.",
+					"type": "string"
+				}
+			},
+			"type": "object"
+		},
+		"maintenance": {
+			"additionalProperties": false,
+			"description": "Background git maintenance",
+			"properties": {
+				"bitmap": {
+					"default": true,
+					"description": "Write reachability bitmaps.",
+					"type": "boolean"
+				},
+				"commit_graph": {
+					"default": true,
+					"description": "Write commit-graph files.",
+					"type": "boolean"
+				},
+				"enabled": {
+					"default": true,
+					"description": "Run background git maintenance.",
+					"type": "boolean"
+				},
+				"full_repack_interval_secs": {
+					"default": 432000,
+					"description": "Minimum interval between full repacks and reflog expiry of a repository, in seconds.",
+					"type": "integer"
+				},
+				"interval_secs": {
+					"default": 21600,
+					"description": "Interval between maintenance passes, in seconds.",
+					"type": "integer"
+				},
+				"large_push_bytes": {
+					"default": 52428800,
+					"description": "A push pack of at least this size triggers maintenance of that repository.",
+					"type": "integer"
+				},
+				"multi_pack_index": {
+					"default": true,
+					"description": "Write multi-pack indexes.",
+					"type": "boolean"
+				},
+				"prune_grace_secs": {
+					"default": 1209600,
+					"description": "Unreachable objects younger than this are kept, in seconds.",
+					"type": "integer"
+				},
+				"reflog_expire_secs": {
+					"default": 7776000,
+					"description": "Reflog retention, in seconds.",
+					"type": "integer"
+				},
+				"repack_geometric_factor": {
+					"default": 2,
+					"description": "Geometric factor for pack roll-up.",
+					"minimum": 2,
+					"type": "integer"
+				},
+				"repack_loose_threshold": {
+					"default": 6700,
+					"description": "A repack is due when a repository has more loose objects than this.",
+					"type": "integer"
+				},
+				"repack_max_objects": {
+					"default": 16000000,
+					"description": "A full repack is skipped for a repository with more reachable objects than this.",
+					"type": "integer"
+				}
+			},
+			"type": "object"
+		},
+		"messages": {
+			"additionalProperties": false,
+			"description": "Text the knot sends to git clients, with {placeholders} filled in at runtime. Multi-line keys take a list of lines or one newline-separated string.",
+			"properties": {
+				"fetch": {
+					"additionalProperties": false,
+					"description": "Messages sent on fetch",
+					"properties": {
+						"enumerating": {
+							"default": ["Enumerating objects: {count}, done."],
+							"description": "Multi-line. Placeholders: {count}.",
+							"items": { "type": "string" },
+							"type": ["string", "array"]
+						},
+						"fatal": {
+							"default": "knot: {error}",
+							"description": "Placeholders: {error}.",
+							"type": "string"
+						},
+						"motd": {
+							"default": ["Thanks for using {knot}!"],
+							"description": "Multi-line. Placeholders: {knot}.",
+							"items": { "type": "string" },
+							"type": ["string", "array"]
+						},
+						"total": {
+							"default": ["Total {count}, done."],
+							"description": "Multi-line. Placeholders: {count}.",
+							"items": { "type": "string" },
+							"type": ["string", "array"]
+						}
+					},
+					"type": "object"
+				},
+				"http": {
+					"additionalProperties": false,
+					"description": "Messages sent over smart HTTP",
+					"properties": {
+						"malformed_pack": {
+							"default": "malformed pack stream: {error}",
+							"description": "Placeholders: {error}.",
+							"type": "string"
+						},
+						"push_denied": {
+							"default": "you aren't authorized to push to this repository",
+							"description": "Push denied message.",
+							"type": "string"
+						},
+						"push_too_large": {
+							"default": "push exceeds the configured size limit",
+							"description": "Push too large message.",
+							"type": "string"
+						},
+						"receive_ended_early": {
+							"default": "receive stream ended early",
+							"description": "Receive stream ended early message.",
+							"type": "string"
+						},
+						"repo_not_found": {
+							"default": "repository not found",
+							"description": "Repository not found message.",
+							"type": "string"
+						}
+					},
+					"type": "object"
+				},
+				"lfs": {
+					"additionalProperties": false,
+					"description": "Messages sent by the LFS endpoints",
+					"properties": {
+						"framing": {
+							"default": "protocol framing fault: {detail}",
+							"description": "Placeholders: {detail}.",
+							"type": "string"
+						},
+						"free_space_denied": {
+							"default": "free space {free} below floor {floor}",
+							"description": "Placeholders: {free}, {floor}.",
+							"type": "string"
+						},
+						"get_on_upload": {
+							"default": "get-object isn't allowed on an upload channel",
+							"description": "get-object on an upload channel message.",
+							"type": "string"
+						},
+						"hash_mismatch": {
+							"default": "oid mismatch, declared {declared}, computed {computed}",
+							"description": "Placeholders: {declared}, {computed}.",
+							"type": "string"
+						},
+						"invalid_oid": {
+							"default": "invalid LFS oid {value}",
+							"description": "Placeholders: {value}.",
+							"type": "string"
+						},
+						"not_found": {
+							"default": "object {oid} not found",
+							"description": "Placeholders: {oid}.",
+							"type": "string"
+						},
+						"put_no_body": {
+							"default": "put-object is missing its object body",
+							"description": "put-object without a body message.",
+							"type": "string"
+						},
+						"put_on_download": {
+							"default": "put-object isn't allowed on a download channel",
+							"description": "put-object on a download channel message.",
+							"type": "string"
+						},
+						"size_limit_exceeded": {
+							"default": "object size {declared} exceeds limit {limit}",
+							"description": "Placeholders: {declared}, {limit}.",
+							"type": "string"
+						},
+						"size_mismatch": {
+							"default": "size mismatch, declared {declared}, received {received}",
+							"description": "Placeholders: {declared}, {received}.",
+							"type": "string"
+						},
+						"too_many": {
+							"default": "too many {what} in one message, limit {limit}",
+							"description": "Placeholders: {what}, {limit}.",
+							"type": "string"
+						},
+						"unknown_command": {
+							"default": "unknown command {command}",
+							"description": "Placeholders: {command}.",
+							"type": "string"
+						},
+						"unsupported_hash": {
+							"default": "unsupported hash algorithm {algorithm}",
+							"description": "Placeholders: {algorithm}.",
+							"type": "string"
+						},
+						"unsupported_version": {
+							"default": "unsupported version {version}",
+							"description": "Placeholders: {version}.",
+							"type": "string"
+						},
+						"verify_on_download": {
+							"default": "verify-object isn't allowed on a download channel",
+							"description": "verify-object on a download channel message.",
+							"type": "string"
+						}
+					},
+					"type": "object"
+				},
+				"push": {
+					"additionalProperties": false,
+					"description": "Messages sent on push",
+					"properties": {
+						"ack": {
+							"default": ["{knot} received {refs}."],
+							"description": "Multi-line. Placeholders: {knot}, {refs}.",
+							"items": { "type": "string" },
+							"type": ["string", "array"]
+						},
+						"pull_request": {
+							"default": [
+								"",
+								"-> Open pull request for this branch:",
+								" {url}",
+								""
+							],
+							"description": "Multi-line. Placeholders: {url}.",
+							"items": { "type": "string" },
+							"type": ["string", "array"]
+						}
+					},
+					"type": "object"
+				},
+				"reject": {
+					"additionalProperties": false,
+					"description": "Push rejection messages",
+					"properties": {
+						"atomic_aborted": {
+							"default": "atomic push aborted",
+							"description": "Atomic push aborted message.",
+							"type": "string"
+						},
+						"atomic_failed": {
+							"default": "atomic transaction failed",
+							"description": "Atomic transaction failed message.",
+							"type": "string"
+						},
+						"atproto_reserved": {
+							"default": "refs/atproto/* is reserved for the knot's atproto commit chain and can't be pushed",
+							"description": "Reserved refs/atproto/* message.",
+							"type": "string"
+						},
+						"authorization_unavailable": {
+							"default": "authorization unavailable",
+							"description": "Authorization unavailable message.",
+							"type": "string"
+						},
+						"checkpoint_reserved": {
+							"default": "refs/cob-checkpoints/* is reserved for knot-written collaborative-object snapshots and can't be pushed",
+							"description": "Reserved refs/cob-checkpoints/* message.",
+							"type": "string"
+						},
+						"cob_delete": {
+							"default": "refs/cobs/* stores append-only collaborative objects and cannot be deleted",
+							"description": "Collaborative object deletion message.",
+							"type": "string"
+						},
+						"cob_retired": {
+							"default": "refs/cobs/* no longer takes new collaborative objects",
+							"description": "Retired collaborative object ref message.",
+							"type": "string"
+						},
+						"cob_verification": {
+							"default": "collaborative-object verification failed: {error}",
+							"description": "Placeholders: {error}.",
+							"type": "string"
+						},
+						"hidden_reserved": {
+							"default": "refs/hidden/* is reserved and can't be pushed",
+							"description": "Reserved refs/hidden/* message.",
+							"type": "string"
+						},
+						"missing_objects": {
+							"default": "missing necessary objects",
+							"description": "Missing objects message.",
+							"type": "string"
+						},
+						"missing_objects_for": {
+							"default": "missing necessary objects for {ref}",
+							"description": "Placeholders: {ref}.",
+							"type": "string"
+						},
+						"object_migration_failed": {
+							"default": "object migration failed",
+							"description": "Object migration failed message.",
+							"type": "string"
+						},
+						"ref_exists": {
+							"default": "reference already exists",
+							"description": "Reference already exists message.",
+							"type": "string"
+						},
+						"ref_snapshot_unavailable": {
+							"default": "ref snapshot unavailable",
+							"description": "Ref snapshot unavailable message.",
+							"type": "string"
+						},
+						"reserved_refs": {
+							"default": "refs/cobs/*, refs/cob-checkpoints/*, refs/hidden/*, refs/atproto/* and refs/tngl/* are reserved and can't be pushed",
+							"description": "Reserved refs message.",
+							"type": "string"
+						},
+						"stale_old_value": {
+							"default": "stale info: old value doesn't match",
+							"description": "Stale old value message.",
+							"type": "string"
+						},
+						"tngl_reserved": {
+							"default": "refs/tngl/* is reserved for knot-written keep refs and can't be pushed",
+							"description": "Reserved refs/tngl/* message.",
+							"type": "string"
+						},
+						"unpacker_error": {
+							"default": "unpacker error",
+							"description": "Unpacker error message.",
+							"type": "string"
+						}
+					},
+					"type": "object"
+				},
+				"ssh": {
+					"additionalProperties": false,
+					"description": "Messages sent over SSH",
+					"properties": {
+						"advertise_failed": {
+							"default": "knot: cannot advertise refs",
+							"description": "Ref advertisement failed message.",
+							"type": "string"
+						},
+						"archive_failed": {
+							"default": "knot: upload-archive failed",
+							"description": "upload-archive failed message.",
+							"type": "string"
+						},
+						"archive_malformed": {
+							"default": "knot: malformed upload-archive request",
+							"description": "Malformed upload-archive request message.",
+							"type": "string"
+						},
+						"archive_timeout": {
+							"default": "knot: upload-archive request timed out",
+							"description": "upload-archive timeout message.",
+							"type": "string"
+						},
+						"greeting": {
+							"default": [
+								"Hi {user}! You're authenticated to {knot} knot.",
+								"This knot serves git over ssh, so there's no shell here. :P",
+								"Clone repo with: git clone {knot}:<repoDID>"
+							],
+							"description": "Multi-line. Placeholders: {user}, {knot}.",
+							"items": { "type": "string" },
+							"type": ["string", "array"]
+						},
+						"greeting_unknown": {
+							"default": [
+								"Hi there! This is the {knot} knot.",
+								"This knot serves git over ssh, so there's no shell here. :P",
+								"Clone repo with: git clone {knot}:<repoDID>",
+								"Publish your ssh key to your atproto account so this knot can identify your pushes.",
+								"Put your handle in the url, as in yourhandle@{knot}:<repoDID>, so your ssh client can find your registered key on its own."
+							],
+							"description": "Multi-line. Placeholders: {knot}.",
+							"items": { "type": "string" },
+							"type": ["string", "array"]
+						},
+						"identity_unavailable": {
+							"default": "knot: couldn't read the account records needed to check your ssh key, retry shortly",
+							"description": "Identity unavailable message.",
+							"type": "string"
+						},
+						"index_warming": {
+							"default": "knot: repository index is warming, retry shortly",
+							"description": "Index warming message.",
+							"type": "string"
+						},
+						"key_not_registered": {
+							"default": "knot: this ssh key doesn't match any key published by the accounts that may push here. Authorized: {authorized}. If your agent offers several keys, add -o IdentitiesOnly=yes so it offers your registered key.",
+							"description": "Placeholders: {authorized}.",
+							"type": "string"
+						},
+						"malformed_pack": {
+							"default": "knot: malformed pack stream",
+							"description": "Malformed pack stream message.",
+							"type": "string"
+						},
+						"push_denied": {
+							"default": "knot: you aren't authorized to push to this repository.",
+							"description": "Push denied message.",
+							"type": "string"
+						},
+						"push_too_large": {
+							"default": "knot: push exceeds configured size limit",
+							"description": "Push too large message.",
+							"type": "string"
+						},
+						"receive_deadline": {
+							"default": "knot: receive exceeded its time budget",
+							"description": "Receive deadline message.",
+							"type": "string"
+						},
+						"receive_ended_early": {
+							"default": "knot: receive stream ended early",
+							"description": "Receive stream ended early message.",
+							"type": "string"
+						},
+						"receive_failed": {
+							"default": "knot: receive-pack failed",
+							"description": "receive-pack failed message.",
+							"type": "string"
+						},
+						"receive_read_error": {
+							"default": "knot: receive read error",
+							"description": "Receive read error message.",
+							"type": "string"
+						},
+						"repo_not_found": {
+							"default": "knot: repository not found",
+							"description": "Repository not found message.",
+							"type": "string"
+						},
+						"shutting_down": {
+							"default": "knot: server is shutting down",
+							"description": "Server shutting down message.",
+							"type": "string"
+						},
+						"too_many_operations": {
+							"default": "knot: too many concurrent operations from your address, try again shortly",
+							"description": "Too many concurrent operations message.",
+							"type": "string"
+						},
+						"unsupported_command": {
+							"default": "knot: unsupported command",
+							"description": "Unsupported command message.",
+							"type": "string"
+						}
+					},
+					"type": "object"
+				}
+			},
+			"type": "object"
+		},
+		"pack": {
+			"additionalProperties": false,
+			"description": "Generated pack limits",
+			"properties": {
+				"max_objects": {
+					"default": 16000000,
+					"description": "Most objects in one generated pack.",
+					"type": "integer"
+				},
+				"max_total_bytes": {
+					"default": 68719476736,
+					"description": "Largest generated pack.",
+					"type": "integer"
+				},
+				"selection_max_objects": {
+					"default": 16000000,
+					"description": "Most objects walked when selecting objects to send.",
+					"type": "integer"
+				},
+				"selection_time_budget_secs": {
+					"default": 600,
+					"description": "Time budget for object selection, in seconds.",
+					"type": "integer"
+				}
+			},
+			"type": "object"
+		},
+		"pack_cache": {
+			"additionalProperties": false,
+			"description": "Cache of generated packs",
+			"properties": {
+				"enabled": {
+					"default": true,
+					"description": "Cache generated packs for repeated identical fetches.",
+					"type": "boolean"
+				},
+				"max_entry_bytes": {
+					"default": 67108864,
+					"description": "Largest single cached pack.",
+					"type": "integer"
+				},
+				"max_total_bytes": {
+					"default": 2147483648,
+					"description": "Total pack cache size, clamped to a share of the memory budget.",
+					"type": "integer"
+				},
+				"ttl_secs": {
+					"default": 60,
+					"description": "Lifetime of a cached pack, in seconds.",
+					"type": "integer"
+				}
+			},
+			"type": "object"
+		},
+		"repo": {
+			"additionalProperties": false,
+			"description": "Repository storage and policy",
+			"properties": {
+				"contribution_policy": {
+					"default": "anyone",
+					"description": "Who may contribute.",
+					"enum": ["anyone", "members", "collaborators"]
+				},
+				"default_branch": {
+					"default": "main",
+					"description": "Default branch of new repositories.",
+					"type": "string"
+				},
+				"scan_path": {
+					"description": "Absolute root directory of all repositories and the knot's meta-repo, must exist and be writable. Required unless set via KNOT_SCAN_PATH.",
+					"type": "string"
+				},
+				"write_burst": {
+					"default": 30,
+					"description": "Per-account burst for authenticated writes.",
+					"type": "integer"
+				},
+				"write_refill_ms": {
+					"default": 500,
+					"description": "Refill interval of the per-account write bucket, in milliseconds.",
+					"maximum": 60000,
+					"minimum": 1,
+					"type": "integer"
+				}
+			},
+			"type": "object"
+		},
+		"resources": {
+			"additionalProperties": false,
+			"description": "Resource caps",
+			"properties": {
+				"max_memory_bytes": {
+					"default": 0,
+					"description": "Memory budget, 0 derives it from the cgroup limit or available memory.",
+					"type": "integer"
+				},
+				"max_threads": {
+					"default": 0,
+					"description": "Worker thread cap, 0 uses the available parallelism.",
+					"type": "integer"
+				}
+			},
+			"type": "object"
+		},
+		"secrets": {
+			"additionalProperties": false,
+			"description": "Signing key storage",
+			"properties": {
+				"master_key_env": {
+					"description": "Name of the env var holding the master key (base64, at least 32 bytes) that unseals sealed_key_file. Required unless set via KNOT_MASTER_KEY_ENV.",
+					"type": "string"
+				},
+				"sealed_key_file": {
+					"description": "Absolute path of the sealed key store holding the knot and per-repo signing keys, created if absent. Required unless set via KNOT_SEALED_KEY_FILE.",
+					"type": "string"
+				}
+			},
+			"type": "object"
+		},
+		"server": {
+			"additionalProperties": false,
+			"description": "Listeners and identity",
+			"properties": {
+				"admins": {
+					"description": "Admin DIDs, the first entry is the knot's service owner (comma-separated as an env var). Required unless set via KNOT_ADMINS.",
+					"items": { "type": "string" },
+					"type": "array"
+				},
+				"appview_endpoint": {
+					"default": "https://tangled.org",
+					"description": "Base URL of the appview, used to build links in push messages.",
+					"type": "string"
+				},
+				"hostname": {
+					"description": "Public hostname, the knot's identity is did:web:<hostname>. Required unless set via KNOT_HOSTNAME.",
+					"type": "string"
+				},
+				"internal_listen_addr": {
+					"default": "[::1]:5444",
+					"description": "Listen address of the mTLS admin listener, used only when tls.mtls_enabled is set.",
+					"type": "string"
+				},
+				"listen_addr": {
+					"default": "[::]:5555",
+					"description": "HTTP listen address for XRPC, smart HTTP git, LFS and the homepage.",
+					"type": "string"
+				},
+				"listen_body_timeout_ms": {
+					"default": 30000,
+					"description": "Inactivity timeout while reading a request body, in milliseconds.",
+					"type": "integer"
+				},
+				"listen_header_timeout_ms": {
+					"default": 10000,
+					"description": "Time allowed to receive request headers, in milliseconds.",
+					"type": "integer"
+				},
+				"listen_idle_timeout_ms": {
+					"default": 60000,
+					"description": "Idle connection timeout in milliseconds, must be at least listen_header_timeout_ms.",
+					"type": "integer"
+				},
+				"listen_max_connections": {
+					"default": 1024,
+					"description": "Maximum concurrent HTTP connections.",
+					"type": "integer"
+				},
+				"listen_max_inflight_requests": {
+					"default": 1024,
+					"description": "Maximum HTTP requests in flight, excess requests get 503.",
+					"type": "integer"
+				},
+				"listen_rate_limit_burst": {
+					"default": 200,
+					"description": "Burst size for the per-client-IP request rate limit.",
+					"type": "integer"
+				},
+				"listen_rate_limit_per_second": {
+					"default": 50,
+					"description": "HTTP request rate limit per client IP.",
+					"type": "integer"
+				},
+				"listen_request_timeout_ms": {
+					"default": 60000,
+					"description": "Timeout for an HTTP request except streaming writes, in milliseconds.",
+					"type": "integer"
+				},
+				"listen_write_request_timeout_ms": {
+					"default": 1800000,
+					"description": "Timeout for streaming writes (git-receive-pack POSTs and LFS object PUTs), in milliseconds.",
+					"type": "integer"
+				},
+				"ssh_host_key_file": {
+					"description": "Absolute path of the SSH host key, generated on start if absent. Required unless set via KNOT_SSH_HOST_KEY_FILE.",
+					"type": "string"
+				},
+				"ssh_listen_addr": {
+					"default": "[::]:2222",
+					"description": "Listen address of the built-in SSH server for git and LFS.",
+					"type": "string"
+				},
+				"ssh_max_inflight_per_peer": {
+					"default": 4,
+					"description": "Maximum concurrent SSH git operations per client address.",
+					"type": "integer"
+				},
+				"ssh_max_pack_bytes": {
+					"default": 8589934592,
+					"description": "Largest pack accepted in one SSH push.",
+					"type": "integer"
+				},
+				"ssh_proxy_protocol_from": {
+					"default": [],
+					"description": "IPs or CIDR blocks allowed to send a PROXY protocol v1 header on SSH connections (comma-separated as an env var).",
+					"items": { "type": "string" },
+					"type": "array"
+				}
+			},
+			"type": "object"
+		},
+		"social": {
+			"additionalProperties": false,
+			"description": "Social records",
+			"properties": {
+				"foster_boot_width": {
+					"default": 4,
+					"description": "Number of concurrent handovers the boot-time foster pull does.",
+					"maximum": 256,
+					"minimum": 1,
+					"type": "integer"
+				},
+				"foster_url": {
+					"default": "https://knot2.mock.tangled.org",
+					"description": "Foster knot to pull shadowed social records from at boot, empty disables the pull.",
+					"type": "string"
+				},
+				"repo_budget_bytes": {
+					"default": 1073741824,
+					"description": "Byte budget over the live record versions of one repository, a write past it gets 429.",
+					"type": "integer"
+				}
+			},
+			"type": "object"
+		},
+		"storage": {
+			"additionalProperties": false,
+			"description": "Repository storage backend",
+			"properties": {
+				"backend": {
+					"default": "fs",
+					"description": "Storage backend for repositories, currently only the filesystem.",
+					"enum": ["fs"]
+				}
+			},
+			"type": "object"
+		},
+		"sync": {
+			"additionalProperties": false,
+			"description": "Indexer sync",
+			"properties": {
+				"indexers": {
+					"default": [],
+					"description": "Default indexer list every new private repository starts with (JSON as an env var).",
+					"items": {
+						"additionalProperties": false,
+						"properties": {
+							"did": {
+								"description": "Indexer DID, unique within the list.",
+								"type": "string"
+							},
+							"lxm": {
+								"description": "Read methods the indexer may call.",
+								"items": { "type": "string" },
+								"minItems": 1,
+								"type": "array"
+							},
+							"ttl": {
+								"description": "Lease lifetime in seconds, between leases.min_days and leases.max_days.",
+								"type": "integer"
+							}
+						},
+						"required": ["did", "lxm"],
+						"type": "object"
+					},
+					"type": "array"
+				}
+			},
+			"type": "object"
+		},
+		"tls": {
+			"additionalProperties": false,
+			"description": "TLS, ACME and mTLS",
+			"properties": {
+				"acme_cache_dir": {
+					"description": "Absolute ACME account and certificate cache directory, required with acme_enabled.",
+					"type": "string"
+				},
+				"acme_contact": {
+					"description": "Contact email for the ACME account, required with acme_enabled.",
+					"type": "string"
+				},
+				"acme_enabled": {
+					"default": false,
+					"description": "Obtain the certificate over ACME (TLS-ALPN-01), can't combine with cert_path/key_path.",
+					"type": "boolean"
+				},
+				"acme_staging": {
+					"default": false,
+					"description": "Use the Let's Encrypt staging directory.",
+					"type": "boolean"
+				},
+				"cert_path": {
+					"description": "Absolute path of the PEM certificate chain, set together with key_path.",
+					"type": "string"
+				},
+				"http3": {
+					"default": true,
+					"description": "Serve HTTP/3 over QUIC when the knot has a certificate.",
+					"type": "boolean"
+				},
+				"key_path": {
+					"description": "Absolute path of the PEM private key for cert_path.",
+					"type": "string"
+				},
+				"mtls_admin_spki_pin": {
+					"description": "Base64 SHA-256 SPKI pin of the admin client certificate, required with mtls_enabled.",
+					"type": "string"
+				},
+				"mtls_client_ca_path": {
+					"description": "Absolute path of the CA bundle admin client certificates must chain to, required with mtls_enabled.",
+					"type": "string"
+				},
+				"mtls_enabled": {
+					"default": false,
+					"description": "Serve the mTLS admin listener on server.internal_listen_addr, requires a server certificate.",
+					"type": "boolean"
+				}
+			},
+			"type": "object"
+		},
+		"xrpc": {
+			"additionalProperties": false,
+			"description": "XRPC limits, rate limiting and events",
+			"properties": {
+				"blob_last_commit_budget_ms": {
+					"default": 2000,
+					"description": "Time budget for last-commit lookup for a blob, in milliseconds.",
+					"type": "integer"
+				},
+				"events_max_per_peer": {
+					"default": 8,
+					"description": "Maximum subscribeRepos subscriptions per peer.",
+					"type": "integer"
+				},
+				"events_max_subscribers": {
+					"default": 256,
+					"description": "Maximum concurrent subscribeRepos subscribers.",
+					"type": "integer"
+				},
+				"events_replay_buffer": {
+					"default": 4096,
+					"description": "Events kept for subscribeRepos cursor replay.",
+					"type": "integer"
+				},
+				"events_replay_bytes": {
+					"default": 67108864,
+					"description": "Byte cap on the replay buffer.",
+					"type": "integer"
+				},
+				"fork_fetch_timeout_ms": {
+					"default": 600000,
+					"description": "Request timeout for the fork fetch, in milliseconds.",
+					"type": "integer"
+				},
+				"fork_max_pack_bytes": {
+					"default": 1073741824,
+					"description": "Largest pack fetched when creating a fork.",
+					"type": "integer"
+				},
+				"global_inflight": {
+					"default": 64,
+					"description": "Concurrent pre-auth requests across all peers, at least per_peer_inflight.",
+					"type": "integer"
+				},
+				"import_max_pack_bytes": {
+					"default": 268435456,
+					"description": "Largest pack fetched when importing a repository.",
+					"type": "integer"
+				},
+				"languages_budget_ms": {
+					"default": 1000,
+					"description": "Time budget for language statistics, in milliseconds.",
+					"type": "integer"
+				},
+				"max_archive_bytes": {
+					"default": 1073741824,
+					"description": "Upper bound on one archive across getArchive, git archive over SSH and the smart HTTP archive route.",
+					"type": "integer"
+				},
+				"max_body_bytes": {
+					"default": 65536,
+					"description": "Default XRPC request body limit.",
+					"type": "integer"
+				},
+				"max_patch_bytes": {
+					"default": 16777216,
+					"description": "Body limit for the seedRepo procedure.",
+					"type": "integer"
+				},
+				"max_patch_decompressed_bytes": {
+					"default": 134217728,
+					"description": "Limit on the total decompressed size of a patch the merge procedures parse.",
+					"type": "integer"
+				},
+				"max_pending_reservations": {
+					"default": 256,
+					"description": "Knot-wide limit on reserved repository keys awaiting creation.",
+					"type": "integer"
+				},
+				"max_response_bytes": {
+					"default": 10485760,
+					"description": "XRPC response size limit.",
+					"type": "integer"
+				},
+				"outbox_max_in_flight_per_spindle": {
+					"default": 64,
+					"description": "Push events the knot has in flight to one spindle at once.",
+					"type": "integer"
+				},
+				"per_actor_reservations": {
+					"default": 32,
+					"description": "Per-account limit on reserved repository keys awaiting creation.",
+					"type": "integer"
+				},
+				"per_peer_inflight": {
+					"default": 8,
+					"description": "Concurrent pre-auth requests per peer.",
+					"type": "integer"
+				},
+				"preauth_burst": {
+					"default": 20,
+					"description": "Per-peer burst for unauthenticated requests.",
+					"type": "integer"
+				},
+				"preauth_refill_ms": {
+					"default": 100,
+					"description": "Refill interval of the per-peer pre-auth bucket, in milliseconds.",
+					"type": "integer"
+				},
+				"reservation_ttl_secs": {
+					"default": 3600,
+					"description": "Time a reserved repository key is held before it lapses, in seconds.",
+					"type": "integer"
+				},
+				"tree_last_commit_budget_ms": {
+					"default": 300,
+					"description": "Time budget for last-commit lookup in tree listings, in milliseconds.",
+					"type": "integer"
+				},
+				"trusted_proxies": {
+					"default": [],
+					"description": "IPs or CIDR blocks whose trusted_proxy_header is honored, empty honors it from every peer (comma-separated as an env var). Requires trusted_proxy_header.",
+					"items": { "type": "string" },
+					"type": "array"
+				},
+				"trusted_proxy_header": {
+					"description": "Header a reverse proxy appends the client address to, such as x-forwarded-for, unset uses the socket peer address.",
+					"type": "string"
+				}
+			},
+			"type": "object"
+		}
+	},
+	"title": "Tangled knot server config.toml",
+	"type": "object"
+}
